@@ -316,38 +316,31 @@ def explain_prediction():
     """
     try:
         data = request.get_json()
-        
-        if not data or 'features' not in data:
+        if not data:
             return jsonify({
                 'success': False,
-                'error': 'Missing features in request'
+                'error': 'Missing request body. Provide either "features" or "analysis_results".'
             }), 400
-        
-        import numpy as np
-        from app.modules.explainability.shap_explainer import ModelExplainer
-        
-        features = np.array(data['features'])
-        feature_names = data.get('feature_names', None)
-        methods = data.get('methods', ['shap'])
-        
-        explainer = ModelExplainer()
-        results = explainer.explain(
-            model=None,
-            X=features,
-            feature_names=feature_names,
-            methods=methods
-        )
-        
+
+        from app.services.xai_service import explain_from_request_payload
+
+        results = explain_from_request_payload(data)
+
         return jsonify({
             'success': True,
             'results': results
         })
-        
+    except ValueError as e:
+        logger.info("Invalid explain request payload: %s", e)
+        return jsonify({
+            'success': False,
+            'error': 'Invalid explain request payload. Provide numeric features or analysis_results.'
+        }), 400
     except Exception as e:
         logger.error(f"Explanation generation failed: {e}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': f'Could not generate explanation: {str(e)}'
         }), 500
 
 

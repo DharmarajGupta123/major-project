@@ -413,6 +413,7 @@ curl -X GET http://127.0.0.1:5000/api/patients \
 | `/api/analysis/handwriting` | POST | Handwriting analysis |
 | `/api/analysis/genomics` | POST | DNA sequence analysis |
 | `/api/analysis/transcribe` | POST | Audio transcription |
+| `/api/analysis/explain` | POST | Local prediction explanation (SHAP + fallback) |
 
 #### Example: Full Analysis
 
@@ -455,12 +456,84 @@ curl -X POST http://127.0.0.1:5000/api/analysis/analyze \
     "stage": "Mild Demented",
     "confidence": 0.82
   },
+  "xai_explanation": {
+    "prediction": "Mild Demented",
+    "confidence": 0.82,
+    "method": "shap",
+    "top_feature_contributions": [
+      {
+        "feature": "mri_confidence",
+        "feature_value": 0.87,
+        "contribution": 0.31,
+        "abs_contribution": 0.31,
+        "direction": "positive"
+      }
+    ],
+    "summary": "The strongest driver for prediction 'Mild Demented' was 'mri_confidence'..."
+  },
   "music": {
     "recommendations": ["classical_piano", "ambient_nature"]
   },
   "session_id": 42
 }
 ```
+
+#### Explainability endpoint (`/api/analysis/explain`)
+
+Explainability provides a local, human-readable breakdown of which input features most influenced a prediction.  
+The endpoint tries SHAP first (when available) and falls back to deterministic contribution scoring when SHAP/model support is unavailable.
+
+**Request (direct features):**
+```json
+{
+  "features": {
+    "mri_confidence": 0.87,
+    "risk_overall_score": 0.42,
+    "cognitive_composite_score": 18
+  },
+  "prediction": "Mild Demented",
+  "confidence": 0.82,
+  "top_k": 5
+}
+```
+
+**Request (existing analysis output):**
+```json
+{
+  "analysis_results": {
+    "final_stage": { "stage": "Mild Demented", "confidence": 0.82 },
+    "mri": { "confidence": 0.87 },
+    "risk_profile": { "overall_risk_score": 0.42 }
+  }
+}
+```
+
+**Response schema:**
+```json
+{
+  "success": true,
+  "results": {
+    "prediction": "Mild Demented",
+    "confidence": 0.82,
+    "method": "shap",
+    "top_feature_contributions": [
+      {
+        "feature": "mri_confidence",
+        "feature_value": 0.87,
+        "contribution": 0.31,
+        "abs_contribution": 0.31,
+        "direction": "positive"
+      }
+    ],
+    "summary": "..."
+  }
+}
+```
+
+**Limitations / caveats**
+- SHAP output quality depends on model/data availability; if unavailable, fallback contributions are returned.
+- Explanations are assistive and should not be treated as standalone clinical decisions.
+- Contribution magnitudes are relative within a single request and should not be compared across unrelated inputs.
 
 #### Example: Sentiment Analysis
 

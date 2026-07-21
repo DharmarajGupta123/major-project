@@ -132,6 +132,7 @@ export default function ResultsPage() {
   const music     = results.music        || {}
   const patient   = results.patient_info || {}
   const explanation = results.ai_explanation || {}
+  const xaiExplanation = results.xai_explanation || {}
   const recommendations = results.recommendations || {}
 
   const stage = fusion.stage || mri.stage || 'Unknown'
@@ -208,7 +209,7 @@ export default function ResultsPage() {
         </GlassCard>
       </motion.div>
 
-      <AIExplanationPanel explanation={explanation} />
+      <AIExplanationPanel explanation={explanation} xaiExplanation={xaiExplanation} />
       <RecommendationsPanel recommendations={recommendations} />
       <ModalityRadarChart results={results} />
       <MRIResults mri={mri} />
