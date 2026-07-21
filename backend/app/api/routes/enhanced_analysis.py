@@ -331,9 +331,10 @@ def explain_prediction():
             'results': results
         })
     except ValueError as e:
+        logger.info("Invalid explain request payload: %s", e)
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'Invalid explain request payload. Provide numeric features or analysis_results.'
         }), 400
     except Exception as e:
         logger.error(f"Explanation generation failed: {e}")

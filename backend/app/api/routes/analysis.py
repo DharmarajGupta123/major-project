@@ -147,7 +147,8 @@ def analyze():
         from app.services.xai_service import explain_from_analysis_results
         results['xai_explanation'] = explain_from_analysis_results(results)
     except Exception as e:
-        results['xai_error'] = str(e)
+        logger.warning("XAI explanation failed: %s", e)
+        results['xai_error'] = 'XAI explanation unavailable for this request.'
     
     try:
         from app.services.explanation_service import generate_explanation
