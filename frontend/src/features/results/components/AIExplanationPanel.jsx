@@ -51,7 +51,7 @@ function StageIndicator({ stage, indicators }) {
   )
 }
 
-export function AIExplanationPanel({ explanation }) {
+export function AIExplanationPanel({ explanation, xaiExplanation = {} }) {
   if (!explanation) return null
   
   const { 
@@ -68,6 +68,10 @@ export function AIExplanationPanel({ explanation }) {
   } = explanation
 
   const confidenceColor = CONFIDENCE_COLORS[confidence_level] || '#6366f1'
+  const featureContributions = xaiExplanation?.top_feature_contributions || []
+  const maxContribution = featureContributions.length
+    ? Math.max(...featureContributions.map((item) => item.abs_contribution || 0), 0)
+    : 0
 
   return (
     <motion.div
@@ -155,6 +159,37 @@ export function AIExplanationPanel({ explanation }) {
                 </span>
               ))}
             </div>
+          </div>
+        )}
+
+        {featureContributions.length > 0 && (
+          <div className="mt-4 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="flex items-center justify-between mb-3">
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#06b6d4' }}>Top Feature Contributions (XAI)</span>
+              {xaiExplanation?.method && (
+                <span style={{ fontSize: 11, color: '#64748b' }}>{xaiExplanation.method}</span>
+              )}
+            </div>
+            <div className="space-y-2">
+              {featureContributions.map((item, index) => {
+                const width = maxContribution > 0 ? (item.abs_contribution / maxContribution) * 100 : 0
+                const color = item.direction === 'negative' ? '#ef4444' : '#22c55e'
+                return (
+                  <div key={`${item.feature}-${index}`}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span style={{ fontSize: 12, color: '#cbd5e1' }}>{item.feature}</span>
+                      <span style={{ fontSize: 11, color }}>{item.contribution?.toFixed(4)}</span>
+                    </div>
+                    <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                      <div className="h-2 rounded-full" style={{ width: `${width}%`, background: color }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            {xaiExplanation?.summary && (
+              <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 10, lineHeight: 1.6 }}>{xaiExplanation.summary}</p>
+            )}
           </div>
         )}
       </GlassCard>

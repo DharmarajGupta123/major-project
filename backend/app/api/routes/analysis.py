@@ -142,6 +142,12 @@ def analyze():
     stage = results.get('final_stage', {}).get('stage') or results.get('mri', {}).get('stage') or 'Mild Demented'
     emotion = results.get('sentiment', {}).get('dominant_emotion', 'neutral')
     results['music'] = _orchestrator.get_music_recommendation(stage, emotion)
+
+    try:
+        from app.services.xai_service import explain_from_analysis_results
+        results['xai_explanation'] = explain_from_analysis_results(results)
+    except Exception as e:
+        results['xai_error'] = str(e)
     
     try:
         from app.services.explanation_service import generate_explanation
